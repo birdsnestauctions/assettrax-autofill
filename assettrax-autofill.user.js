@@ -1,12 +1,14 @@
 // ==UserScript==
 // @name         AssetTrax Autofill (Staff Initials + Location)
 // @namespace    bna-tools
-// @version      2.0
+// @version      2.1
 // @description  Auto-fills Staff Initials and Location fields with values you set, on AssetTrax item pages
 // @match        https://app.prod.assettrax.com/*
 // @grant        GM_setValue
 // @grant        GM_getValue
 // @run-at       document-idle
+// @downloadURL  https://github.com/birdsnestauctions/assettrax-autofill/raw/refs/heads/main/assettrax-autofill.user.js
+// @updateURL    https://github.com/birdsnestauctions/assettrax-autofill/raw/refs/heads/main/assettrax-autofill.user.js
 // ==/UserScript==
 
 (function () {
