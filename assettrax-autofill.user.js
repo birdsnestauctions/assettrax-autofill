@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         AssetTrax Autofill (Staff Initials + Location)
 // @namespace    bna-tools
-// @version      2.1
+// @version      2.2
 // @description  Auto-fills Staff Initials and Location fields with values you set, on AssetTrax item pages
 // @match        https://app.prod.assettrax.com/*
 // @grant        GM_setValue
@@ -115,61 +115,106 @@
   // run once on load too
   setTimeout(runAutofill, 1000);
 
-  // ---- floating settings buttons (top-center) to set/change autofill values ----
-  function makeButton(id, label, left, getFn, setFn, promptText, defaultVal) {
-    if (document.getElementById(id)) return;
+  // ---- single small collapsed settings icon (top-center) that expands
+  //      into a menu with the two autofill options, so it stays out of the way ----
+  function addSettingsUI() {
+    if (document.getElementById('at-autofill-toggle')) return;
 
-    const btn = document.createElement('button');
-    btn.id = id;
-    btn.textContent = label;
-    btn.style.position = 'fixed';
-    btn.style.top = '12px';
-    btn.style.left = left;
-    btn.style.transform = 'translateX(-50%)';
-    btn.style.zIndex = '999999';
-    btn.style.padding = '10px 14px';
-    btn.style.background = '#2D6B5E';
-    btn.style.color = '#fff';
-    btn.style.border = 'none';
-    btn.style.borderRadius = '8px';
-    btn.style.fontSize = '13px';
-    btn.style.cursor = 'pointer';
-    btn.style.boxShadow = '0 2px 8px rgba(0,0,0,0.25)';
+    const toggle = document.createElement('button');
+    toggle.id = 'at-autofill-toggle';
+    toggle.textContent = '⚙️';
+    toggle.title = 'Autofill settings';
+    toggle.style.position = 'fixed';
+    toggle.style.top = '8px';
+    toggle.style.left = '50%';
+    toggle.style.transform = 'translateX(-50%)';
+    toggle.style.zIndex = '999999';
+    toggle.style.width = '30px';
+    toggle.style.height = '30px';
+    toggle.style.lineHeight = '30px';
+    toggle.style.padding = '0';
+    toggle.style.background = '#2D6B5E';
+    toggle.style.color = '#fff';
+    toggle.style.border = 'none';
+    toggle.style.borderRadius = '50%';
+    toggle.style.fontSize = '14px';
+    toggle.style.cursor = 'pointer';
+    toggle.style.boxShadow = '0 2px 6px rgba(0,0,0,0.25)';
+    toggle.style.opacity = '0.55';
+    toggle.addEventListener('mouseenter', () => (toggle.style.opacity = '1'));
+    toggle.addEventListener('mouseleave', () => (toggle.style.opacity = '0.55'));
 
-    btn.addEventListener('click', () => {
-      const current = getFn();
-      const next = prompt(promptText, current);
-      if (next !== null) {
-        const trimmed = next.trim();
-        setFn(trimmed || defaultVal);
-        alert(label.replace(/^\S+\s/, '') + ' autofill set to: "' + (trimmed || defaultVal) + '"');
-      }
+    const menu = document.createElement('div');
+    menu.id = 'at-autofill-menu';
+    menu.style.position = 'fixed';
+    menu.style.top = '42px';
+    menu.style.left = '50%';
+    menu.style.transform = 'translateX(-50%)';
+    menu.style.zIndex = '999999';
+    menu.style.display = 'none';
+    menu.style.flexDirection = 'column';
+    menu.style.gap = '6px';
+    menu.style.background = '#fff';
+    menu.style.border = '1px solid #ccc';
+    menu.style.borderRadius = '8px';
+    menu.style.padding = '8px';
+    menu.style.boxShadow = '0 2px 8px rgba(0,0,0,0.25)';
+
+    function makeMenuButton(label, getFn, setFn, promptText, defaultVal) {
+      const btn = document.createElement('button');
+      btn.textContent = label;
+      btn.style.padding = '8px 12px';
+      btn.style.background = '#2D6B5E';
+      btn.style.color = '#fff';
+      btn.style.border = 'none';
+      btn.style.borderRadius = '6px';
+      btn.style.fontSize = '13px';
+      btn.style.cursor = 'pointer';
+      btn.style.whiteSpace = 'nowrap';
+      btn.addEventListener('click', () => {
+        const current = getFn();
+        const next = prompt(promptText, current);
+        if (next !== null) {
+          const trimmed = next.trim();
+          setFn(trimmed || defaultVal);
+          alert(label.replace(/^\S+\s/, '') + ' set to: "' + (trimmed || defaultVal) + '"');
+        }
+        menu.style.display = 'none';
+      });
+      return btn;
+    }
+
+    menu.appendChild(
+      makeMenuButton(
+        '✏️ Set Initials',
+        getInitialsValue,
+        setInitialsValue,
+        'Autofill value for Staff Initials field (your initials):',
+        ''
+      )
+    );
+    menu.appendChild(
+      makeMenuButton(
+        '📍 Set Location',
+        getLocationValue,
+        setLocationValue,
+        'Autofill value for Location field (e.g. BSMT):',
+        ''
+      )
+    );
+
+    toggle.addEventListener('click', (e) => {
+      e.stopPropagation();
+      menu.style.display = menu.style.display === 'none' ? 'flex' : 'none';
+    });
+    document.addEventListener('click', (e) => {
+      if (!menu.contains(e.target) && e.target !== toggle) menu.style.display = 'none';
     });
 
-    document.body.appendChild(btn);
+    document.body.appendChild(toggle);
+    document.body.appendChild(menu);
   }
 
-  function addSettingsButtons() {
-    makeButton(
-      'at-autofill-initials-btn',
-      '✏️ Set Initials Autofill',
-      'calc(50% - 110px)',
-      getInitialsValue,
-      setInitialsValue,
-      'Autofill value for Staff Initials field (your initials):',
-      ''
-    );
-    makeButton(
-      'at-autofill-location-btn',
-      '📍 Set Location Autofill',
-      'calc(50% + 110px)',
-      getLocationValue,
-      setLocationValue,
-      'Autofill value for Location field (e.g. BSMT):',
-      ''
-    );
-  }
-
-  setTimeout(addSettingsButtons, 1000);
-  setInterval(addSettingsButtons, 3000); // re-add if SPA nav wipes it
+  setTimeout(addSettingsUI, 1000);
+  setInterval(addSettingsUI, 3000); // re-add if SPA nav wipes it
 })();
