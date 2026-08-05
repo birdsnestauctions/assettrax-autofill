@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         AssetTrax Autofill (Staff Initials + Location)
 // @namespace    bna-tools
-// @version      2.2
-// @description  Auto-fills Staff Initials and Location fields with values you set, on AssetTrax item pages
+// @version      3.0
+// @description  Auto-fills Staff Initials, Location, Consignor, and Consignor # fields with values you set, on AssetTrax item pages
 // @match        https://app.prod.assettrax.com/*
 // @grant        GM_setValue
 // @grant        GM_getValue
@@ -18,6 +18,8 @@
 
   const INITIALS_KEY = 'assettrax_initials_autofill';
   const LOCATION_KEY = 'assettrax_location_autofill';
+  const CONSIGNOR_KEY = 'assettrax_consignor_autofill';
+  const CONSIGNOR_NUM_KEY = 'assettrax_consignor_number_autofill';
 
   // ---- storage helpers (fall back to localStorage if GM_* unavailable) ----
   function getInitialsValue() {
@@ -54,6 +56,40 @@
     localStorage.setItem(LOCATION_KEY, val);
   }
 
+  function getConsignorValue() {
+    try {
+      if (typeof GM_getValue === 'function') return GM_getValue(CONSIGNOR_KEY, '');
+    } catch (e) {}
+    return localStorage.getItem(CONSIGNOR_KEY) || '';
+  }
+
+  function setConsignorValue(val) {
+    try {
+      if (typeof GM_setValue === 'function') {
+        GM_setValue(CONSIGNOR_KEY, val);
+        return;
+      }
+    } catch (e) {}
+    localStorage.setItem(CONSIGNOR_KEY, val);
+  }
+
+  function getConsignorNumberValue() {
+    try {
+      if (typeof GM_getValue === 'function') return GM_getValue(CONSIGNOR_NUM_KEY, '');
+    } catch (e) {}
+    return localStorage.getItem(CONSIGNOR_NUM_KEY) || '';
+  }
+
+  function setConsignorNumberValue(val) {
+    try {
+      if (typeof GM_setValue === 'function') {
+        GM_setValue(CONSIGNOR_NUM_KEY, val);
+        return;
+      }
+    } catch (e) {}
+    localStorage.setItem(CONSIGNOR_NUM_KEY, val);
+  }
+
   // ---- React-safe value setter ----
   function setNativeValue(element, value) {
     const proto = Object.getPrototypeOf(element);
@@ -85,8 +121,10 @@
     const url = location.href;
     const initialsField = findFieldByLabel('Staff Initials');
     const locationField = findFieldByLabel('Location');
+    const consignorField = findFieldByLabel('Consignor');
+    const consignorNumField = findFieldByLabel('Consignor #');
 
-    console.log('[AT Autofill] scan → initials field:', !!initialsField, '| location field:', !!locationField);
+    console.log('[AT Autofill] scan → initials field:', !!initialsField, '| location field:', !!locationField, '| consignor field:', !!consignorField, '| consignor# field:', !!consignorNumField);
 
     const initialsVal = getInitialsValue();
     if (initialsField && initialsVal && !initialsField.value.trim()) {
@@ -101,7 +139,19 @@
       setNativeValue(locationField, locVal);
     }
 
-    if (initialsField || locationField) lastFilledUrl = url;
+    const consignorVal = getConsignorValue();
+    if (consignorField && consignorVal && !consignorField.value.trim()) {
+      console.log('[AT Autofill] filling Consignor with', consignorVal);
+      setNativeValue(consignorField, consignorVal);
+    }
+
+    const consignorNumVal = getConsignorNumberValue();
+    if (consignorNumField && consignorNumVal && !consignorNumField.value.trim()) {
+      console.log('[AT Autofill] filling Consignor # with', consignorNumVal);
+      setNativeValue(consignorNumField, consignorNumVal);
+    }
+
+    if (initialsField || locationField || consignorField || consignorNumField) lastFilledUrl = url;
   }
 
   // ---- debounce mutations since this is a single-page app ----
@@ -199,6 +249,24 @@
         getLocationValue,
         setLocationValue,
         'Autofill value for Location field (e.g. BSMT):',
+        ''
+      )
+    );
+    menu.appendChild(
+      makeMenuButton(
+        '🏷️ Set Consignor',
+        getConsignorValue,
+        setConsignorValue,
+        'Autofill value for Consignor field:',
+        ''
+      )
+    );
+    menu.appendChild(
+      makeMenuButton(
+        '🔢 Set Consignor #',
+        getConsignorNumberValue,
+        setConsignorNumberValue,
+        'Autofill value for Consignor # field:',
         ''
       )
     );
