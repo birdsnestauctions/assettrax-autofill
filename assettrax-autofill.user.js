@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         AssetTrax Autofill (Staff Initials + Location)
 // @namespace    bna-tools
-// @version      3.0
+// @version      3.1
 // @description  Auto-fills Staff Initials, Location, Consignor, and Consignor # fields with values you set, on AssetTrax item pages
 // @match        https://app.prod.assettrax.com/*
 // @grant        GM_setValue
@@ -222,16 +222,106 @@
       btn.style.cursor = 'pointer';
       btn.style.whiteSpace = 'nowrap';
       btn.addEventListener('click', () => {
-        const current = getFn();
-        const next = prompt(promptText, current);
-        if (next !== null) {
-          const trimmed = next.trim();
-          setFn(trimmed || defaultVal);
-          alert(label.replace(/^\S+\s/, '') + ' set to: "' + (trimmed || defaultVal) + '"');
-        }
         menu.style.display = 'none';
+        openInputModal(label.replace(/^\S+\s/, ''), promptText, getFn(), (trimmed) => {
+          setFn(trimmed || defaultVal);
+        });
       });
       return btn;
+    }
+
+    // ---- custom modal (replaces window.prompt/alert, which freeze the whole tab) ----
+    function openInputModal(fieldLabel, promptText, currentValue, onSave) {
+      const backdrop = document.createElement('div');
+      backdrop.style.position = 'fixed';
+      backdrop.style.top = '0';
+      backdrop.style.left = '0';
+      backdrop.style.width = '100%';
+      backdrop.style.height = '100%';
+      backdrop.style.background = 'rgba(0,0,0,0.35)';
+      backdrop.style.zIndex = '1000000';
+      backdrop.style.display = 'flex';
+      backdrop.style.alignItems = 'center';
+      backdrop.style.justifyContent = 'center';
+
+      const box = document.createElement('div');
+      box.style.background = '#fff';
+      box.style.borderRadius = '10px';
+      box.style.padding = '20px';
+      box.style.width = '320px';
+      box.style.boxShadow = '0 4px 20px rgba(0,0,0,0.3)';
+      box.style.fontFamily = 'sans-serif';
+
+      const label = document.createElement('div');
+      label.textContent = promptText;
+      label.style.fontSize = '13px';
+      label.style.color = '#333';
+      label.style.marginBottom = '10px';
+
+      const input = document.createElement('input');
+      input.type = 'text';
+      input.value = currentValue || '';
+      input.style.width = '100%';
+      input.style.boxSizing = 'border-box';
+      input.style.padding = '8px';
+      input.style.fontSize = '14px';
+      input.style.border = '1px solid #ccc';
+      input.style.borderRadius = '6px';
+      input.style.marginBottom = '14px';
+
+      const btnRow = document.createElement('div');
+      btnRow.style.display = 'flex';
+      btnRow.style.justifyContent = 'flex-end';
+      btnRow.style.gap = '8px';
+
+      const cancelBtn = document.createElement('button');
+      cancelBtn.textContent = 'Cancel';
+      cancelBtn.style.padding = '7px 14px';
+      cancelBtn.style.border = '1px solid #ccc';
+      cancelBtn.style.background = '#fff';
+      cancelBtn.style.borderRadius = '6px';
+      cancelBtn.style.cursor = 'pointer';
+      cancelBtn.style.fontSize = '13px';
+
+      const saveBtn = document.createElement('button');
+      saveBtn.textContent = 'Save';
+      saveBtn.style.padding = '7px 14px';
+      saveBtn.style.border = 'none';
+      saveBtn.style.background = '#2D6B5E';
+      saveBtn.style.color = '#fff';
+      saveBtn.style.borderRadius = '6px';
+      saveBtn.style.cursor = 'pointer';
+      saveBtn.style.fontSize = '13px';
+
+      function close() {
+        backdrop.remove();
+      }
+
+      cancelBtn.addEventListener('click', close);
+      backdrop.addEventListener('click', (e) => {
+        if (e.target === backdrop) close();
+      });
+
+      saveBtn.addEventListener('click', () => {
+        const trimmed = input.value.trim();
+        onSave(trimmed);
+        close();
+      });
+
+      input.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') saveBtn.click();
+        if (e.key === 'Escape') close();
+      });
+
+      btnRow.appendChild(cancelBtn);
+      btnRow.appendChild(saveBtn);
+      box.appendChild(label);
+      box.appendChild(input);
+      box.appendChild(btnRow);
+      backdrop.appendChild(box);
+      document.body.appendChild(backdrop);
+      input.focus();
+      input.select();
     }
 
     menu.appendChild(
